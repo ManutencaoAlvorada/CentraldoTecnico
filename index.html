@@ -1,0 +1,578 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<title>Solicitar Material</title>
+<style>
+  :root {
+    --azul: #1d5fa8;
+    --azul-escuro: #134277;
+    --verde: #1d9e75;
+    --vermelho: #d63b3b;
+    --cinza-fundo: #f3f4f6;
+    --cinza-borda: #d6d8dc;
+    --cinza-texto: #5b5e63;
+    --preto: #1c1d1f;
+    --branco: #ffffff;
+    --radius: 10px;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif;
+    background: var(--cinza-fundo);
+    color: var(--preto);
+    padding-bottom: 100px;
+  }
+  header {
+    background: var(--azul-escuro);
+    color: var(--branco);
+    padding: 18px 16px;
+    position: sticky;
+    top: 0;
+    z-index: 50;
+  }
+  header h1 {
+    margin: 0;
+    font-size: 18px;
+    font-weight: 600;
+  }
+  header p {
+    margin: 2px 0 0;
+    font-size: 13px;
+    opacity: 0.85;
+  }
+  main {
+    padding: 16px;
+    max-width: 520px;
+    margin: 0 auto;
+  }
+  .card {
+    background: var(--branco);
+    border-radius: var(--radius);
+    padding: 16px;
+    margin-bottom: 16px;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.08);
+  }
+  label {
+    display: block;
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--cinza-texto);
+    margin-bottom: 6px;
+  }
+  input[type="text"], input[type="number"], select {
+    width: 100%;
+    padding: 12px;
+    font-size: 16px;
+    border: 1px solid var(--cinza-borda);
+    border-radius: 8px;
+    background: var(--branco);
+    margin-bottom: 14px;
+  }
+  input:focus, select:focus {
+    outline: none;
+    border-color: var(--azul);
+  }
+  .campo-busca-wrap {
+    position: relative;
+  }
+  .sugestoes {
+    position: absolute;
+    top: calc(100% - 10px);
+    left: 0;
+    right: 0;
+    background: var(--branco);
+    border: 1px solid var(--cinza-borda);
+    border-radius: 8px;
+    max-height: 240px;
+    overflow-y: auto;
+    z-index: 30;
+    display: none;
+    box-shadow: 0 4px 12px rgba(0,0,0,0.12);
+  }
+  .sugestoes.aberta { display: block; }
+  .sugestao-item {
+    padding: 11px 12px;
+    font-size: 14px;
+    border-bottom: 1px solid var(--cinza-fundo);
+    cursor: pointer;
+  }
+  .sugestao-item:last-child { border-bottom: none; }
+  .sugestao-item:active, .sugestao-item.ativa {
+    background: var(--cinza-fundo);
+  }
+  .sugestao-vazia {
+    padding: 12px;
+    font-size: 13px;
+    color: var(--cinza-texto);
+    text-align: center;
+  }
+  .material-selecionado {
+    background: #eaf3fb;
+    border: 1px solid var(--azul);
+    border-radius: 8px;
+    padding: 10px 12px;
+    margin-bottom: 14px;
+    font-size: 14px;
+    display: none;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+  .material-selecionado.ativo { display: flex; }
+  .material-selecionado button {
+    background: none;
+    border: none;
+    color: var(--azul-escuro);
+    font-size: 13px;
+    text-decoration: underline;
+    cursor: pointer;
+    padding: 4px;
+    flex-shrink: 0;
+  }
+  .btn {
+    width: 100%;
+    padding: 14px;
+    font-size: 15px;
+    font-weight: 600;
+    border: none;
+    border-radius: 8px;
+    cursor: pointer;
+  }
+  .btn-primario {
+    background: var(--azul);
+    color: var(--branco);
+  }
+  .btn-primario:disabled {
+    background: #a9bdd4;
+    cursor: not-allowed;
+  }
+  .btn-secundario {
+    background: var(--branco);
+    color: var(--azul-escuro);
+    border: 1px solid var(--azul);
+  }
+  .btn-enviar {
+    background: var(--verde);
+    color: var(--branco);
+  }
+  .btn-enviar:disabled {
+    background: #a8d4c2;
+    cursor: not-allowed;
+  }
+  h2 {
+    font-size: 15px;
+    margin: 0 0 12px;
+    color: var(--preto);
+  }
+  .carrinho-vazio {
+    text-align: center;
+    color: var(--cinza-texto);
+    font-size: 14px;
+    padding: 20px 0;
+  }
+  .item-carrinho {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 12px 0;
+    border-bottom: 1px solid var(--cinza-fundo);
+  }
+  .item-carrinho:last-child { border-bottom: none; }
+  .item-carrinho-info { flex: 1; min-width: 0; }
+  .item-carrinho-nome {
+    font-size: 14px;
+    font-weight: 600;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .item-carrinho-qtd {
+    font-size: 13px;
+    color: var(--cinza-texto);
+    margin-top: 2px;
+  }
+  .item-carrinho button {
+    background: none;
+    border: none;
+    color: var(--vermelho);
+    font-size: 13px;
+    cursor: pointer;
+    padding: 6px 10px;
+    flex-shrink: 0;
+  }
+  .barra-inferior {
+    position: fixed;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    background: var(--branco);
+    border-top: 1px solid var(--cinza-borda);
+    padding: 12px 16px;
+    padding-bottom: max(12px, env(safe-area-inset-bottom));
+    z-index: 50;
+  }
+  .barra-inferior-conteudo {
+    max-width: 520px;
+    margin: 0 auto;
+  }
+  .resumo-carrinho {
+    font-size: 13px;
+    color: var(--cinza-texto);
+    margin-bottom: 8px;
+    text-align: center;
+  }
+  .mensagem {
+    padding: 12px;
+    border-radius: 8px;
+    font-size: 14px;
+    margin-bottom: 14px;
+    display: none;
+  }
+  .mensagem.erro {
+    background: #fbe9e9;
+    color: #a32d2d;
+    display: block;
+  }
+  .mensagem.sucesso {
+    background: #e1f5ee;
+    color: #0f6e56;
+    display: block;
+  }
+  .tela {
+    display: none;
+  }
+  .tela.ativa {
+    display: block;
+  }
+  .confirmacao {
+    text-align: center;
+    padding: 40px 16px;
+  }
+  .confirmacao-icone {
+    width: 60px;
+    height: 60px;
+    border-radius: 50%;
+    background: #e1f5ee;
+    color: #0f6e56;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 30px;
+    margin: 0 auto 16px;
+  }
+  .confirmacao h2 {
+    text-align: center;
+  }
+  .confirmacao p {
+    color: var(--cinza-texto);
+    font-size: 14px;
+  }
+  .spinner {
+    width: 16px;
+    height: 16px;
+    border: 2px solid rgba(255,255,255,0.4);
+    border-top-color: var(--branco);
+    border-radius: 50%;
+    display: inline-block;
+    animation: girar 0.7s linear infinite;
+    vertical-align: middle;
+    margin-right: 8px;
+  }
+  @keyframes girar {
+    to { transform: rotate(360deg); }
+  }
+  .carregando-catalogo {
+    font-size: 13px;
+    color: var(--cinza-texto);
+    text-align: center;
+    padding: 8px 0;
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>Solicitar material</h1>
+  <p id="cabecalhoSubtitulo">Preencha os dados e adicione ao pedido</p>
+</header>
+
+<main>
+
+  <!-- TELA 1: FORMULÁRIO -->
+  <div class="tela ativa" id="telaFormulario">
+
+    <div class="mensagem" id="mensagemErro"></div>
+
+    <div class="card">
+      <label for="campoLoja">Loja</label>
+      <select id="campoLoja">
+        <option value="">Selecione a loja</option>
+      </select>
+
+      <label for="campoOS">OS</label>
+      <input type="text" id="campoOS" placeholder="Número da OS" inputmode="numeric">
+
+      <label for="campoBuscaMaterial">Material</label>
+      <div class="campo-busca-wrap">
+        <input type="text" id="campoBuscaMaterial" placeholder="Digite para buscar..." autocomplete="off">
+        <div class="sugestoes" id="listaSugestoes"></div>
+      </div>
+      <div class="carregando-catalogo" id="avisoCarregandoCatalogo">Carregando catálogo...</div>
+
+      <div class="material-selecionado" id="materialSelecionadoBox">
+        <span id="materialSelecionadoTexto"></span>
+        <button type="button" id="btnLimparMaterial">trocar</button>
+      </div>
+
+      <label for="campoQuantidade">Quantidade</label>
+      <input type="number" id="campoQuantidade" placeholder="0" min="1" inputmode="numeric">
+
+      <button class="btn btn-primario" id="btnAdicionarCarrinho">Adicionar ao pedido</button>
+    </div>
+
+    <div class="card">
+      <h2>Itens do pedido</h2>
+      <div id="listaCarrinho">
+        <div class="carrinho-vazio">Nenhum item adicionado ainda</div>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- TELA 2: CONFIRMAÇÃO -->
+  <div class="tela" id="telaConfirmacao">
+    <div class="confirmacao">
+      <div class="confirmacao-icone">✓</div>
+      <h2>Pedido enviado</h2>
+      <p>O comprador foi notificado e vai providenciar os materiais.</p>
+      <button class="btn btn-secundario" id="btnNovoPedido" style="margin-top:20px">Fazer novo pedido</button>
+    </div>
+  </div>
+
+</main>
+
+<div class="barra-inferior" id="barraInferior">
+  <div class="barra-inferior-conteudo">
+    <div class="resumo-carrinho" id="resumoCarrinho">0 itens no pedido</div>
+    <button class="btn btn-enviar" id="btnEnviarPedido" disabled>Enviar pedido</button>
+  </div>
+</div>
+
+<script>
+// =====================================================================
+// CONFIGURAÇÃO — preencher com as URLs do Power Automate quando prontas
+// =====================================================================
+const CONFIG = {
+  // URL do Flow 1 (GET) que devolve o catálogo de materiais E a lista de lojas em JSON.
+  // Formato esperado de resposta:
+  // {
+  //   "catalogo": [{"NomeCompleto": "Gas R404A", "Nome": "Gas", "Especificacao": "R404A"}, ...],
+  //   "lojas": ["Maricá", "Inoã", "Bacaxa 1", ...]
+  // }
+  URL_BUSCAR_CATALOGO: "COLAR_URL_DO_FLOW_DE_CATALOGO_AQUI",
+
+  // URL do Flow 2 (POST) que recebe o pedido e grava na Movimentação + cria tarefa no Planner.
+  URL_ENVIAR_PEDIDO: "COLAR_URL_DO_FLOW_DE_ENVIO_AQUI"
+};
+// =====================================================================
+
+let catalogo = [];
+let materialSelecionado = null;
+let carrinho = [];
+
+const el = (id) => document.getElementById(id);
+
+function mostrarErro(msg) {
+  const box = el("mensagemErro");
+  box.textContent = msg;
+  box.className = "mensagem erro";
+  setTimeout(() => { box.className = "mensagem"; }, 4000);
+}
+
+// ---------- Carregar lojas (dinâmico, vem junto com o catálogo) ----------
+function popularLojas(listaLojas) {
+  const select = el("campoLoja");
+  select.innerHTML = '<option value="">Selecione a loja</option>';
+  listaLojas.forEach(loja => {
+    const opt = document.createElement("option");
+    opt.value = loja;
+    opt.textContent = loja;
+    select.appendChild(opt);
+  });
+}
+
+// ---------- Carregar catálogo + lojas ----------
+async function carregarCatalogo() {
+  const aviso = el("avisoCarregandoCatalogo");
+  try {
+    const resp = await fetch(CONFIG.URL_BUSCAR_CATALOGO);
+    if (!resp.ok) throw new Error("Falha ao buscar catálogo");
+    const dados = await resp.json();
+    catalogo = dados.catalogo || [];
+    popularLojas(dados.lojas || []);
+    aviso.style.display = "none";
+  } catch (e) {
+    aviso.textContent = "Não foi possível carregar o catálogo. Verifique a conexão.";
+    aviso.style.color = "var(--vermelho)";
+  }
+}
+
+// ---------- Busca de material ----------
+const campoBusca = el("campoBuscaMaterial");
+const listaSugestoes = el("listaSugestoes");
+
+campoBusca.addEventListener("input", () => {
+  const termo = campoBusca.value.trim().toLowerCase();
+  if (termo.length < 2) {
+    listaSugestoes.classList.remove("aberta");
+    return;
+  }
+  const resultados = catalogo
+    .filter(item => item.NomeCompleto.toLowerCase().includes(termo))
+    .slice(0, 30);
+
+  listaSugestoes.innerHTML = "";
+  if (resultados.length === 0) {
+    listaSugestoes.innerHTML = '<div class="sugestao-vazia">Nenhum material encontrado</div>';
+  } else {
+    resultados.forEach(item => {
+      const div = document.createElement("div");
+      div.className = "sugestao-item";
+      div.textContent = item.NomeCompleto;
+      div.addEventListener("click", () => selecionarMaterial(item));
+      listaSugestoes.appendChild(div);
+    });
+  }
+  listaSugestoes.classList.add("aberta");
+});
+
+document.addEventListener("click", (e) => {
+  if (!e.target.closest(".campo-busca-wrap")) {
+    listaSugestoes.classList.remove("aberta");
+  }
+});
+
+function selecionarMaterial(item) {
+  materialSelecionado = item;
+  el("materialSelecionadoTexto").textContent = item.NomeCompleto;
+  el("materialSelecionadoBox").classList.add("ativo");
+  campoBusca.value = "";
+  campoBusca.style.display = "none";
+  listaSugestoes.classList.remove("aberta");
+}
+
+el("btnLimparMaterial").addEventListener("click", () => {
+  materialSelecionado = null;
+  el("materialSelecionadoBox").classList.remove("ativo");
+  campoBusca.style.display = "block";
+  campoBusca.value = "";
+  campoBusca.focus();
+});
+
+// ---------- Adicionar ao carrinho ----------
+el("btnAdicionarCarrinho").addEventListener("click", () => {
+  const loja = el("campoLoja").value;
+  const os = el("campoOS").value.trim();
+  const qtd = parseInt(el("campoQuantidade").value, 10);
+
+  if (!loja) { mostrarErro("Selecione a loja."); return; }
+  if (!os) { mostrarErro("Informe o número da OS."); return; }
+  if (!materialSelecionado) { mostrarErro("Selecione um material."); return; }
+  if (!qtd || qtd <= 0) { mostrarErro("Informe uma quantidade válida."); return; }
+
+  carrinho.push({
+    loja,
+    os: os || "",
+    material: materialSelecionado.NomeCompleto,
+    nomeBase: materialSelecionado.Nome,
+    especificacao: materialSelecionado.Especificacao || "",
+    quantidade: qtd
+  });
+
+  // resetar campos de material/quantidade (mantém loja e OS para facilitar pedidos múltiplos da mesma OS)
+  materialSelecionado = null;
+  el("materialSelecionadoBox").classList.remove("ativo");
+  campoBusca.style.display = "block";
+  campoBusca.value = "";
+  el("campoQuantidade").value = "";
+
+  renderizarCarrinho();
+});
+
+function renderizarCarrinho() {
+  const lista = el("listaCarrinho");
+  if (carrinho.length === 0) {
+    lista.innerHTML = '<div class="carrinho-vazio">Nenhum item adicionado ainda</div>';
+  } else {
+    lista.innerHTML = "";
+    carrinho.forEach((item, idx) => {
+      const div = document.createElement("div");
+      div.className = "item-carrinho";
+      div.innerHTML = `
+        <div class="item-carrinho-info">
+          <div class="item-carrinho-nome">${item.material}</div>
+          <div class="item-carrinho-qtd">Qtd: ${item.quantidade} · ${item.loja} · OS ${item.os}</div>
+        </div>
+        <button type="button" data-idx="${idx}">remover</button>
+      `;
+      div.querySelector("button").addEventListener("click", () => {
+        carrinho.splice(idx, 1);
+        renderizarCarrinho();
+      });
+      lista.appendChild(div);
+    });
+  }
+
+  el("resumoCarrinho").textContent = carrinho.length === 1
+    ? "1 item no pedido"
+    : `${carrinho.length} itens no pedido`;
+  el("btnEnviarPedido").disabled = carrinho.length === 0;
+}
+
+// ---------- Enviar pedido ----------
+el("btnEnviarPedido").addEventListener("click", async () => {
+  const btn = el("btnEnviarPedido");
+  btn.disabled = true;
+  btn.innerHTML = '<span class="spinner"></span>Enviando...';
+
+  try {
+    const resp = await fetch(CONFIG.URL_ENVIAR_PEDIDO, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ itens: carrinho, dataEnvio: new Date().toISOString() })
+    });
+
+    if (!resp.ok) throw new Error("Falha ao enviar pedido");
+
+    carrinho = [];
+    renderizarCarrinho();
+    el("telaFormulario").classList.remove("ativa");
+    el("telaConfirmacao").classList.add("ativa");
+    el("barraInferior").style.display = "none";
+
+  } catch (e) {
+    mostrarErro("Não foi possível enviar o pedido. Tente novamente.");
+    btn.disabled = false;
+    btn.textContent = "Enviar pedido";
+  }
+});
+
+el("btnNovoPedido").addEventListener("click", () => {
+  el("telaConfirmacao").classList.remove("ativa");
+  el("telaFormulario").classList.add("ativa");
+  el("barraInferior").style.display = "block";
+  el("campoLoja").value = "";
+  el("campoOS").value = "";
+});
+
+// ---------- Inicialização ----------
+carregarCatalogo();
+renderizarCarrinho();
+</script>
+
+</body>
+</html>
